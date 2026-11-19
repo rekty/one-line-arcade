@@ -1,6 +1,8 @@
 # One-Line Arcade
 
-[![Made with pollinations.ai](docs/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
+[![Made with pollinations.ai](https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg)](https://pollinations.ai/?ref=badge) [![Made with pollinations.ai](docs/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
+
+Made with [pollinations.ai](https://pollinations.ai/?ref=badge).
 
 Describe the game you dream of, in one line. A Pollinations text model writes a
 complete, self-contained browser game — rules, art and sound in one HTML file —
