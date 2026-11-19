@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-Line Arcade — describe a game, play it</title>
+<meta name="description" content="Describe the game you dream of. A Pollinations text model writes a complete, self-contained browser game and you play it in the page.">
+<style>
+  :root {
+    --bg: #0d1014;
+    --panel: #161b22;
+    --panel-2: #1d242e;
+    --line: #2a3340;
+    --ink: #e8eef7;
+    --muted: #93a2b6;
+    --accent: #6f5dff;
+    --accent-2: #27d4cd;
+    --ok: #3ddc84;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-2); }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 16px 22px; border-bottom: 1px solid var(--line);
+  }
+  .brand { font-weight: 700; letter-spacing: -0.02em; font-size: 17px; }
+  .brand span {
+    background: linear-gradient(95deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px; border-radius: 999px; font-size: 12.5px;
+    border: 1px solid var(--line); color: var(--muted); background: var(--panel);
+  }
+  .pill b { color: var(--ink); font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); }
+  button {
+    font: inherit; cursor: pointer; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--ink);
+    padding: 9px 14px; transition: border-color .15s, transform .05s;
+  }
+  button:hover:not(:disabled) { border-color: #3d4b5e; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.primary {
+    border: 0; color: #0b0e12; font-weight: 650;
+    background: linear-gradient(95deg, var(--accent) 0%, var(--accent-2) 100%);
+  }
+  button.ghost { background: transparent; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px; }
+  .grid { display: grid; grid-template-columns: minmax(320px, 400px) 1fr; gap: 18px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 600; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  textarea {
+    width: 100%; min-height: 92px; resize: vertical; padding: 12px;
+    border-radius: 11px; border: 1px solid var(--line); background: #0f141a;
+    color: var(--ink); font: inherit;
+  }
+  textarea:focus, input:focus, select:focus { outline: 2px solid rgba(111,93,255,.45); outline-offset: 1px; }
+  label.row { display: flex; align-items: center; gap: 8px; margin: 12px 0; color: var(--muted); font-size: 13px; }
+  select, input[type="text"] {
+    font: inherit; color: var(--ink); background: #0f141a;
+    border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
+  }
+  .seeds { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 4px; }
+  .seeds button { font-size: 12.5px; padding: 6px 10px; border-radius: 999px; color: var(--muted); }
+  .actions { display: flex; gap: 9px; margin-top: 14px; flex-wrap: wrap; }
+  #status { min-height: 20px; margin-top: 12px; font-size: 13px; color: var(--muted); white-space: pre-wrap; }
+  #status.err { color: var(--bad); }
+  .checklist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+  .checklist li { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); }
+  .checklist li .mark { width: 16px; flex: none; text-align: center; }
+  .checklist li.pass .mark { color: var(--ok); }
+  .checklist li.fail .mark { color: var(--bad); }
+  .checklist li.fail { color: #ffb4b4; }
+  #stage { display: flex; flex-direction: column; min-height: 520px; }
+  #stage-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  #game-title { font-weight: 650; font-size: 16px; }
+  #howto { color: var(--muted); font-size: 13px; }
+  #frame-wrap {
+    position: relative; flex: 1; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--line); background: #05070a; min-height: 380px;
+  }
+  #frame { width: 100%; height: 100%; border: 0; display: block; min-height: 380px; background: #05070a; }
+  #empty {
+    position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+    gap: 6px; padding: 24px; color: var(--muted); font-size: 14px;
+  }
+  #empty b { color: var(--ink); font-size: 15px; }
+  dialog {
+    border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+    color: var(--ink); padding: 20px; max-width: 520px; width: calc(100% - 40px);
+  }
+  dialog::backdrop { background: rgba(4,6,9,.72); }
+  dialog h3 { margin: 0 0 6px; font-size: 17px; }
+  .code {
+    font: 600 26px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em;
+    padding: 12px 14px; border-radius: 10px; background: #0f141a; border: 1px solid var(--line);
+    display: inline-block; margin: 10px 0;
+  }
+  .fine { color: var(--muted); font-size: 12.5px; }
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 26px 22px 34px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">One-Line <span>Arcade</span></div>
+  <span class="pill" id="model-pill" title="Text model that writes the game">model <b id="model-name">openai/gpt-5.3-codex</b></span>
+  <span class="pill" id="auth-pill"><span class="dot" id="auth-dot"></span><span id="auth-text">signed out</span></span>
+  <div class="spacer"></div>
+  <button class="ghost" id="btn-signin">Sign in with Pollinations</button>
+  <button class="ghost" id="btn-signout" hidden>Sign out</button>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>The game you dream of</h2>
+      <p class="hint">One sentence is enough. The model writes the whole game: rules, art and sound in a single HTML file you can play and keep.</p>
+      <textarea id="brief" placeholder="A platformer where a cat with a jetpack collects lost socks above a rainy city"></textarea>
+      <div class="seeds" id="seeds"></div>
+      <label class="row">Style
+        <select id="style">
+          <option value="pixel-art, chunky pixels, limited palette">Pixel art</option>
+          <option value="flat vector shapes, bold colours">Flat vector</option>
+          <option value="neon on black, glowing lines">Neon</option>
+          <option value="hand-drawn crayon look">Crayon</option>
+        </select>
+      </label>
+      <label class="row">Text model
+        <select id="model"></select>
+      </label>
+      <div class="actions">
+        <button class="primary" id="btn-generate">Write the game</button>
+        <button id="btn-download" disabled>Download .html</button>
+      </div>
+      <div id="status" role="status" aria-live="polite"></div>
+      <ul class="checklist" id="checks" hidden></ul>
+    </section>
+
+    <section class="card" id="stage">
+      <div id="stage-head">
+        <div id="game-title">Nothing playing yet</div>
+        <div id="howto"></div>
+      </div>
+      <div id="frame-wrap">
+        <iframe id="frame" title="Generated game" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
+        <div id="empty">
+          <b>Your game will appear here</b>
+          <span>Describe it on the left, sign in, and press “Write the game”.</span>
+        </div>
+      </div>
+      <div class="actions">
+        <input type="text" id="change" placeholder="Change it: “make it faster, add a boss”" style="flex:1; min-width: 200px">
+        <button id="btn-change" disabled>Apply change</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<dialog id="signin-dialog">
+  <h3>Sign in with Pollinations</h3>
+  <p class="hint" style="margin-bottom:6px">Open the link, approve the code, and this tab signs itself in. Nothing is stored after the tab closes.</p>
+  <div class="code" id="device-code">…</div>
+  <p><a id="device-link" href="#" target="_blank" rel="noopener">Open the approval page</a></p>
+  <p class="fine" id="device-note">Waiting for approval…</p>
+  <div class="actions"><button class="ghost" id="btn-cancel-signin">Cancel</button></div>
+</dialog>
+
+<footer>
+  Games are written by Pollinations text models and run sandboxed in this page.
+  Your calls bill your own Pollinations balance. <a href="https://pollinations.ai" target="_blank" rel="noopener">pollinations.ai</a>
+</footer>
+
+<script>
+const ENTER = "https://enter.pollinations.ai";
+const GEN = "https://gen.pollinations.ai";
+const TOKEN_KEY = "ola.token";
+const MODELS = ["openai/gpt-5.3-codex", "openai/gpt-5.4-mini", "openai/gpt-5.4-nano"];
+
+const $ = (id) => document.getElementById(id);
+const state = { token: null, game: null, busy: false, poll: null };
+
+/* ---------- sign-in (Pollinations device flow) ---------- */
+
+function readToken() {
+  try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+function saveToken(token) {
+  try { token ? sessionStorage.setItem(TOKEN_KEY, token) : sessionStorage.removeItem(TOKEN_KEY); } catch { /* private mode */ }
+  state.token = token;
+  paintAuth();
+}
+function paintAuth() {
+  const on = Boolean(state.token);
+  $("auth-dot").classList.toggle("on", on);
+  $("auth-text").textContent = on ? "signed in" : "signed out";
+  $("btn-signin").hidden = on;
+  $("btn-signout").hidden = !on;
+}
+
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text.slice(0, 300) }; }
+  if (!res.ok) throw new Error(`${res.status} ${data.error || data.raw || res.statusText}`);
+  return data;
+}
+
+async function signIn() {
+  const dialog = $("signin-dialog");
+  dialog.showModal();
+  $("device-note").textContent = "Waiting for approval…";
+  let device;
+  try {
+    device = await postJson(`${ENTER}/api/device/code`, { scope: "generate" });
+  } catch (error) {
+    $("device-note").textContent = `Could not start sign-in: ${error.message}`;
+    return;
+  }
+  $("device-code").textContent = device.user_code;
+  const url = device.verification_uri_complete || device.verification_uri;
+  $("device-link").href = url;
+  window.open(url, "_blank", "noopener");
+
+  const interval = Math.max(3, Number(device.interval) || 5);
+  const deadline = Date.now() + (Number(device.expires_in) || 1800) * 1000;
+  clearInterval(state.poll);
+  state.poll = setInterval(async () => {
+    if (Date.now() > deadline) {
+      clearInterval(state.poll);
+      $("device-note").textContent = "The code expired. Press Sign in again.";
+      return;
+    }
+    try {
+      const token = await postJson(`${ENTER}/api/device/token`, {
+        device_code: device.device_code,
+        grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      });
+      if (token.access_token) {
+        clearInterval(state.poll);
+        saveToken(token.access_token);
+        dialog.close();
+        setStatus("Signed in. Describe a game and press Write the game.");
+      }
+    } catch (error) {
+      const message = String(error.message || "");
+      if (!message.startsWith("400") && !/pending|slow_down/i.test(message)) {
+        clearInterval(state.poll);
+        $("device-note").textContent = `Sign-in failed: ${message}`;
+      }
+    }
+  }, interval * 1000);
+}
+
+function cancelSignIn() {
+  clearInterval(state.poll);
+  $("signin-dialog").close();
+}
+
+/* ---------- writing a game ---------- */
+
+const SYSTEM = [
+  "You write small browser games as ONE self-contained HTML file.",
+  'Reply with JSON only, no prose and no code fences: {"title":string,"how_to_play":string,"html":string}.',
+  "The html must be a complete document: <!doctype html>, <style> and <script> inline, everything in one file.",
+  "Hard rules for the html:",
+  "- No external resources of any kind: no http(s) URLs, no imports, no fetch, XMLHttpRequest, WebSocket, EventSource, localStorage or cookies.",
+  "- Draw with <canvas> and 2D context, or with DOM elements and CSS. Sound, if any, must be synthesized with the Web Audio API.",
+  "- Keyboard controls (arrows or WASD, Space) AND on-screen touch buttons that work with pointerdown.",
+  "- Show score, at least one hazard or goal, a win or lose state and a way to restart without reloading.",
+  "- Fixed or responsive canvas that fits 640x420 or smaller; no scrolling of the page body.",
+  "- Must run inside a sandboxed iframe with allow-scripts only, so no top-level navigation.",
+  "Keep it under 9000 characters. Prefer one clear mechanic that works over many half-done ones.",
+].join("\n");
+
+function buildUserMessage(brief, style, change, previous) {
+  const lines = [`Game idea: ${brief}`, `Art direction: ${style}`];
+  if (change) lines.push(`Change to apply to the previous game: ${change}`);
+  if (previous) lines.push(`Previous game title: ${previous.title}`, "Rewrite it completely, keeping what worked.");
+  lines.push("Write the game now.");
+  return lines.join("\n");
+}
+
+async function callModel(model, messages, token) {
+  const res = await fetch(`${GEN}/v1/chat/completions`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ model, messages, response_format: { type: "json_object" }, temperature: 0.9 }),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 240)}`);
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error(`model returned non-JSON: ${text.slice(0, 160)}`); }
+  const content = data?.choices?.[0]?.message?.content;
+  if (!content) throw new Error("the model returned an empty message");
+  return content;
+}
+
+function parseGame(content) {
+  let text = String(content).trim();
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (fence) text = fence[1].trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start > 0 || end < text.length - 1) text = text.slice(start, end + 1);
+  const parsed = JSON.parse(text);
+  if (!parsed.html || typeof parsed.html !== "string") throw new Error("the reply had no html field");
+  return {
+    title: String(parsed.title || "Untitled game").slice(0, 80),
+    howToPlay: String(parsed.how_to_play || "").slice(0, 240),
+    html: parsed.html.trim(),
+  };
+}
+
+const RULES = [
+  ["self-contained", (h) => !/(src|href)\s*=\s*["']?(https?:)?\/\//i.test(h)],
+  ["no network calls", (h) => !/\b(fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|navigator\.sendBeacon)/.test(h)],
+  ["no browser storage", (h) => !/\b(localStorage|sessionStorage|document\.cookie)\b/.test(h)],
+  ["canvas or DOM game loop", (h) => /<canvas|requestAnimationFrame|<div/i.test(h)],
+  ["keyboard input", (h) => /(keydown|keyup|addEventListener\(\s*["']key)/i.test(h)],
+  ["touch controls", (h) => /(pointerdown|touchstart|ontouchstart)/i.test(h)],
+  ["has a script", (h) => /<script[\s>]/i.test(h) && /<\/script>/i.test(h)],
+  ["fits 9000 chars", (h) => h.length <= 9000],
+];
+
+function checkGame(html) {
+  return RULES.map(([label, test]) => {
+    let pass = false;
+    try { pass = Boolean(test(html)); } catch { pass = false; }
+    return { label, pass };
+  });
+}
+
+function paintChecks(checks) {
+  const list = $("checks");
+  list.hidden = false;
+  list.textContent = "";
+  for (const check of checks) {
+    const li = document.createElement("li");
+    li.className = check.pass ? "pass" : "fail";
+    const mark = document.createElement("span");
+    mark.className = "mark";
+    mark.textContent = check.pass ? "✓" : "✕";
+    const text = document.createElement("span");
+    text.textContent = check.label;
+    li.append(mark, text);
+    list.append(li);
+  }
+}
+
+function setStatus(message, isError = false) {
+  const node = $("status");
+  node.textContent = message;
+  node.classList.toggle("err", Boolean(isError));
+}
+
+function play(game) {
+  state.game = game;
+  $("game-title").textContent = game.title;
+  $("howto").textContent = game.howToPlay;
+  $("empty").hidden = true;
+  $("frame").srcdoc = game.html;
+  $("btn-download").disabled = false;
+  $("btn-change").disabled = false;
+}
+
+/* ---------- the two actions ---------- */
+
+async function writeGame({ change = null } = {}) {
+  if (state.busy) return;
+  if (!state.token) { setStatus("Sign in first: games are written with your own Pollinations balance.", true); return; }
+  const brief = $("brief").value.trim();
+  const style = $("style").value;
+  if (!brief && !change) { setStatus("Describe the game you want first.", true); return; }
+
+  state.busy = true;
+  $("btn-generate").disabled = true;
+  $("btn-change").disabled = true;
+  const model = $("model").value;
+  let lastError = null;
+
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const messages = [{ role: "system", content: SYSTEM }];
+      let user = buildUserMessage(brief || "surprise me", style, change, attempt === 0 ? null : state.game);
+      if (lastError) user += `\n\nYour previous reply was rejected by the checker: ${lastError}. Fix exactly that.`;
+      messages.push({ role: "user", content: user });
+
+      setStatus(attempt === 0 ? `Writing with ${model}…` : `Fixing it with ${model}…`);
+      const content = await callModel(model, messages, state.token);
+      const game = parseGame(content);
+      const checks = checkGame(game.html);
+      paintChecks(checks);
+      const failed = checks.filter((c) => !c.pass);
+      if (failed.length === 0) {
+        play(game);
+        setStatus(`Ready: “${game.title}” — ${game.html.length} characters, every check passed.`);
+        return;
+      }
+      lastError = failed.map((c) => c.label).join(", ");
+      if (attempt === 0) { setStatus(`The first draft broke ${lastError}. Asking for a repair…`); continue; }
+      play(game);
+      setStatus(`Playable, but it still breaks: ${lastError}. You can play it or ask for a change.`, true);
+      return;
+    }
+  } catch (error) {
+    setStatus(`${error.message}`, true);
+  } finally {
+    state.busy = false;
+    $("btn-generate").disabled = false;
+    $("btn-change").disabled = !state.game;
+  }
+}
+
+/* ---------- boot ---------- */
+
+const SEEDS = [
+  "a cat with a jetpack collects lost socks above a rainy city",
+  "a submarine dodges jellyfish to deliver mail",
+  "a cactus jumps between rooftops in a sandstorm",
+  "a lighthouse keeper keeps ships off the rocks with a torch",
+  "a frog DJ scratches records to keep a party alive",
+];
+
+function boot() {
+  const seedList = $("seeds");
+  for (const seed of SEEDS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = seed;
+    button.onclick = () => { $("brief").value = seed; };
+    seedList.append(button);
+  }
+
+  const select = $("model");
+  for (const model of MODELS) {
+    const option = document.createElement("option");
+    option.value = model;
+    option.textContent = model;
+    select.append(option);
+  }
+  select.onchange = () => { $("model-name").textContent = select.value; };
+
+  saveToken(readToken());
+  $("btn-signin").onclick = signIn;
+  $("btn-signout").onclick = () => { saveToken(null); setStatus("Signed out. Your token is gone from this tab."); };
+  $("btn-cancel-signin").onclick = cancelSignIn;
+  $("signin-dialog").addEventListener("close", cancelSignIn);
+  $("btn-generate").onclick = () => writeGame();
+  $("btn-change").onclick = () => {
+    const change = $("change").value.trim();
+    if (!change) { setStatus("Type the change first, for example “add a boss”.", true); return; }
+    writeGame({ change });
+  };
+  $("btn-download").onclick = () => {
+    if (!state.game) return;
+    const blob = new Blob([state.game.html], { type: "text/html" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${state.game.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "game"}.html`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  };
+}
+
+boot();
+</script>
+</body>
+</html>
