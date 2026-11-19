@@ -161,7 +161,7 @@
         <div id="howto"></div>
       </div>
       <div id="frame-wrap">
-        <iframe id="frame" title="Generated game" sandbox="allow-scripts allow-pointer-lock" referrerpolicy="no-referrer"></iframe>
+        <iframe id="frame" title="Generated game" sandbox="allow-scripts allow-pointer-lock" csp="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; form-action 'none'" referrerpolicy="no-referrer"></iframe>
         <div id="empty">
           <b>Your game will appear here</b>
           <span>Describe it on the left, sign in, and press “Write the game”.</span>
@@ -377,12 +377,32 @@ function setStatus(message, isError = false) {
   node.classList.toggle("err", Boolean(isError));
 }
 
+/* A sandbox stops a game from touching this page; a CSP stops it from phoning home. */
+const GAME_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; form-action 'none'";
+
+function harden(html) {
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${GAME_CSP}"><meta name="referrer" content="no-referrer">`;
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (head) => head + meta);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (tag) => `${tag}<head>${meta}</head>`);
+  return meta + html;
+}
+
+function clearStage() {
+  state.game = null;
+  $("game-title").textContent = "Nothing playing yet";
+  $("howto").textContent = "";
+  $("frame").srcdoc = "";
+  $("empty").hidden = false;
+  $("btn-download").disabled = true;
+  $("btn-change").disabled = true;
+}
+
 function play(game) {
   state.game = game;
   $("game-title").textContent = game.title;
   $("howto").textContent = game.howToPlay;
   $("empty").hidden = true;
-  $("frame").srcdoc = game.html;
+  $("frame").srcdoc = harden(game.html);
   $("btn-download").disabled = false;
   $("btn-change").disabled = false;
 }
@@ -422,8 +442,10 @@ async function writeGame({ change = null } = {}) {
       }
       lastError = failed.map((c) => c.label).join(", ");
       if (attempt === 0) { setStatus(`The first draft broke ${lastError}. Asking for a repair…`); continue; }
-      play(game);
-      setStatus(`Playable, but it still breaks: ${lastError}. You can play it or ask for a change.`, true);
+      // A draft that still breaks the rules never runs: showing it here would be
+      // exactly the "it looked playable" failure this app exists to avoid.
+      clearStage();
+      setStatus(`Rejected after one repair: ${lastError}. The model's second draft still broke the rules, so it is not played. Press Write the game to try again, or change the brief.`, true);
       return;
     }
   } catch (error) {

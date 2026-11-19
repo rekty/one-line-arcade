@@ -21,11 +21,16 @@ Live: https://rekty.github.io/one-line-arcade/
 3. **Check.** The reply is validated against eight rules before anything runs:
    nothing external is loaded, no network calls, no browser storage, a canvas or
    DOM loop, keyboard input, touch controls, a real `<script>`, and a size cap.
-   A failed draft is sent back once with the exact rule names to repair; a second
-   failure is shown as a failure, with the game still playable so you can see it.
-4. **Play.** The HTML lands in `<iframe sandbox="allow-scripts allow-pointer-lock">`,
-   so a generated game cannot read this page, reach the network through the
-   parent, or navigate the tab. You can download it and keep it.
+   A failed draft is sent back once with the exact rule names to repair. A draft
+   that still fails is **rejected**: it is not played and not downloadable, and
+   the page says which rules it broke.
+4. **Play.** The HTML lands in `<iframe sandbox="allow-scripts allow-pointer-lock">`
+   with a `Content-Security-Policy` injected into the document
+   (`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; form-action 'none'`),
+   and the iframe carries the same policy through its `csp` attribute. The
+   sandbox stops a game from touching this page or navigating the tab; the CSP
+   stops it from phoning home even though a sandboxed frame is not same-origin.
+   You can download the game and keep it.
 
 Every model call bills **your own** Pollinations balance — the app never holds a
 key of its own.
