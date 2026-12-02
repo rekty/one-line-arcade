@@ -504,7 +504,9 @@ function boot() {
   };
   $("btn-download").onclick = () => {
     if (!state.game) return;
-    const blob = new Blob([state.game.html], { type: "text/html" });
+    // Download the same hardened document that plays in the frame: a saved copy
+    // keeps the CSP instead of becoming a policy-free page on someone's disk.
+    const blob = new Blob([harden(state.game.html)], { type: "text/html" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = `${state.game.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "game"}.html`;
